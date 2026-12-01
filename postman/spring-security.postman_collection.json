@@ -116,7 +116,8 @@
             "exec": [
               "pm.test(\"HTTP 201\", () => pm.response.to.have.status(201));",
               "pm.test(\"Perfil atribuído\", () => pm.expect(pm.response.json().perfil).to.eql(\"GERENTE\"));",
-              "pm.test(\"Senha não exposta\", () => pm.expect(pm.response.json()).not.to.have.property(\"senha\"));"
+              "pm.test(\"Senha não exposta\", () => pm.expect(pm.response.json()).not.to.have.property(\"senha\"));",
+              "pm.test(\"Location identifica o recurso criado\", () => { const location = pm.response.headers.get(\"Location\"); pm.expect(location).to.be.a(\"string\"); pm.expect(location).to.match(/^https?:\\/\\//); pm.expect(location.endsWith(\"/usuarios/\" + pm.response.json().id)).to.be.true; });"
             ]
           }
         }
@@ -161,7 +162,8 @@
             "exec": [
               "pm.test(\"HTTP 201\", () => pm.response.to.have.status(201));",
               "pm.test(\"Perfil atribuído\", () => pm.expect(pm.response.json().perfil).to.eql(\"VENDEDOR\"));",
-              "pm.test(\"Senha não exposta\", () => pm.expect(pm.response.json()).not.to.have.property(\"senha\"));"
+              "pm.test(\"Senha não exposta\", () => pm.expect(pm.response.json()).not.to.have.property(\"senha\"));",
+              "pm.test(\"Location identifica o recurso criado\", () => { const location = pm.response.headers.get(\"Location\"); pm.expect(location).to.be.a(\"string\"); pm.expect(location).to.match(/^https?:\\/\\//); pm.expect(location.endsWith(\"/usuarios/\" + pm.response.json().id)).to.be.true; });"
             ]
           }
         }
@@ -277,7 +279,8 @@
             "type": "text/javascript",
             "exec": [
               "pm.test(\"HTTP 201\", () => pm.response.to.have.status(201));",
-              "pm.collectionVariables.set(\"carroAdminId\", pm.response.json().id);"
+              "pm.collectionVariables.set(\"carroAdminId\", pm.response.json().id);",
+              "pm.test(\"Location identifica o recurso criado\", () => { const location = pm.response.headers.get(\"Location\"); pm.expect(location).to.be.a(\"string\"); pm.expect(location).to.match(/^https?:\\/\\//); pm.expect(location.endsWith(\"/carros/\" + pm.response.json().id)).to.be.true; });"
             ]
           }
         }
@@ -575,7 +578,8 @@
             "exec": [
               "pm.test(\"HTTP 201\", () => pm.response.to.have.status(201));",
               "pm.collectionVariables.set(\"carroId\", pm.response.json().id);",
-              "pm.test(\"Valor preservado\", () => pm.expect(pm.response.json().valor).to.eql(120000));"
+              "pm.test(\"Valor preservado\", () => pm.expect(pm.response.json().valor).to.eql(120000));",
+              "pm.test(\"Location identifica o recurso criado\", () => { const location = pm.response.headers.get(\"Location\"); pm.expect(location).to.be.a(\"string\"); pm.expect(location).to.match(/^https?:\\/\\//); pm.expect(location.endsWith(\"/carros/\" + pm.response.json().id)).to.be.true; });"
             ]
           }
         }

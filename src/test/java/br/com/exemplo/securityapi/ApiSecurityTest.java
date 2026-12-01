@@ -1,8 +1,8 @@
 package br.com.exemplo.securityapi;
 
 import br.com.exemplo.securityapi.autenticacao.TokenService;
-import br.com.exemplo.securityapi.perfil.Perfil;
 import br.com.exemplo.securityapi.carro.CarroRepository;
+import br.com.exemplo.securityapi.perfil.Perfil;
 import br.com.exemplo.securityapi.usuario.Usuario;
 import br.com.exemplo.securityapi.usuario.UsuarioRepository;
 import br.com.exemplo.securityapi.usuario.UsuarioService;
@@ -10,8 +10,8 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
-import org.junit.jupiter.params.provider.EnumSource;
 import org.junit.jupiter.params.provider.Arguments;
+import org.junit.jupiter.params.provider.EnumSource;
 import org.junit.jupiter.params.provider.MethodSource;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
@@ -23,8 +23,8 @@ import org.springframework.test.web.servlet.ResultActions;
 import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
 import tools.jackson.databind.ObjectMapper;
 
-import java.util.Map;
 import java.util.HashMap;
+import java.util.Map;
 import java.util.stream.Stream;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -192,11 +192,12 @@ class ApiSecurityTest {
                     .andExpect(jsonPath("$.valor").value(120000.00))
                     .andExpect(jsonPath("$.condicao").value("USADO")).andReturn();
             long id = json.readTree(criado.getResponse().getContentAsString()).get("id").asLong();
+            assertThat(criado.getResponse().getHeader("Location")).isEqualTo("http://localhost/carros/" + id);
             enviar(put("/carros/{id}", id).header("Authorization", bearer),
                     Map.of("marca", "Toyota", "modelo", "Corolla Cross", "ano", 2026,
                             "valor", 180000.00, "condicao", "NOVO"))
                     .andExpect(status().isOk()).andExpect(jsonPath("$.modelo").value("Corolla Cross"));
-            mvc.perform(get("/carros/{id}", id).header("Authorization", bearer))
+            mvc.perform(get(criado.getResponse().getHeader("Location")).header("Authorization", bearer))
                     .andExpect(status().isOk())
                     .andExpect(jsonPath("$.modelo").value("Corolla Cross"))
                     .andExpect(jsonPath("$.ano").value(2026))
@@ -237,9 +238,11 @@ class ApiSecurityTest {
         @DisplayName("Cadastro normaliza e-mail, protege senha e permite login")
         void cadastrar(Perfil perfil) throws Exception {
             String email = "novo-" + perfil.name() + "@teste.com";
-            enviar(post("/usuarios").header("Authorization", "Bearer " + token(Perfil.ADMIN)), novoUsuario(email, perfil.name()))
+            var criado = enviar(post("/usuarios").header("Authorization", "Bearer " + token(Perfil.ADMIN)), novoUsuario(email, perfil.name()))
                     .andExpect(status().isCreated()).andExpect(jsonPath("$.perfil").value(perfil.name()))
-                    .andExpect(jsonPath("$.senha").doesNotExist());
+                    .andExpect(jsonPath("$.senha").doesNotExist()).andReturn();
+            long id = json.readTree(criado.getResponse().getContentAsString()).get("id").asLong();
+            assertThat(criado.getResponse().getHeader("Location")).isEqualTo("http://localhost/usuarios/" + id);
             var salvo = usuarios.findByEmail(UsuarioService.normalizarEmail(email)).orElseThrow();
             assertThat(salvo.getSenha()).isNotEqualTo("Senha@123");
             assertThat(encoder.matches("Senha@123", salvo.getSenha())).isTrue();

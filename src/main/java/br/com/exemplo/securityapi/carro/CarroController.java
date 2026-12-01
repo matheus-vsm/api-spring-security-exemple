@@ -4,11 +4,12 @@ import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.security.SecurityRequirement;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
-import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
+import org.springframework.web.util.UriComponentsBuilder;
 
+import java.net.URI;
 import java.util.List;
 
 @RestController
@@ -39,8 +40,11 @@ public class CarroController {
     @PostMapping
     @PreAuthorize("hasRole('GERENTE')")
     @Operation(summary = "Cadastrar carro — GERENTE e ADMIN")
-    public ResponseEntity<CarroResponse> cadastrar(@RequestBody @Valid CarroRequest dados) {
-        return ResponseEntity.status(HttpStatus.CREATED).body(service.cadastrar(dados));
+    public ResponseEntity<CarroResponse> cadastrar(@RequestBody @Valid CarroRequest dados, UriComponentsBuilder uriBuilder) {
+        CarroResponse carro = service.cadastrar(dados);
+        URI uri = uriBuilder.path("/carros/{id}").buildAndExpand(carro.id()).toUri();
+
+        return ResponseEntity.created(uri).body(carro);
     }
 
     @PutMapping("/{id}")

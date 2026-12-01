@@ -170,6 +170,9 @@ em [OpenAPI](http://localhost:8080/v3/api-docs).
 
 ### Cadastrar usuário
 
+Os cadastros de usuários e carros retornam `201 Created`, o corpo do recurso e o header `Location` com sua URI,
+como `/usuarios/{id}` ou `/carros/{id}`.
+
 Envie em `POST /usuarios`, autenticado como ADMIN:
 
 ```json
