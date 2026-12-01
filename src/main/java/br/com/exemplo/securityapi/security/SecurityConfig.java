@@ -32,8 +32,8 @@ import java.time.Clock;
 @Configuration
 @EnableMethodSecurity
 @EnableConfigurationProperties(JwtProperties.class)
-@OpenAPIDefinition(info = @Info(title = "API de produtos — Spring Security", version = "1.0",
-        description = "JWT, refresh token e hierarquia ADMIN > GERENTE > CONSULTOR."))
+@OpenAPIDefinition(info = @Info(title = "API de carros — Spring Security", version = "1.0",
+        description = "JWT, refresh token e hierarquia ADMIN > GERENTE > VENDEDOR."))
 @SecurityScheme(name = "bearerAuth", type = SecuritySchemeType.HTTP, scheme = "bearer", bearerFormat = "JWT")
 public class SecurityConfig {
     @Bean
@@ -57,7 +57,7 @@ public class SecurityConfig {
     static RoleHierarchy roleHierarchy() {
         return RoleHierarchyImpl.withDefaultRolePrefix()
                 .role("ADMIN").implies("GERENTE")
-                .role("GERENTE").implies("CONSULTOR").build();
+                .role("GERENTE").implies("VENDEDOR").build();
     }
 
     @Bean

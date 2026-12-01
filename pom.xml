@@ -13,7 +13,7 @@
     <groupId>br.com.exemplo</groupId>
     <artifactId>spring-security-api</artifactId>
     <version>1.0.0-SNAPSHOT</version>
-    <name>API de produtos com Spring Security</name>
+    <name>API de Carros com Spring Security</name>
 
     <properties>
         <java.version>25</java.version>

@@ -1,4 +1,4 @@
-package br.com.exemplo.securityapi.produto;
+package br.com.exemplo.securityapi.carro;
 
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.security.SecurityRequirement;
@@ -12,47 +12,47 @@ import org.springframework.web.bind.annotation.*;
 import java.util.List;
 
 @RestController
-@RequestMapping("/produtos")
-@Tag(name = "Produtos")
+@RequestMapping("/carros")
+@Tag(name = "Carros")
 @SecurityRequirement(name = "bearerAuth")
-public class ProdutoController {
-    private final ProdutoService service;
+public class CarroController {
+    private final CarroService service;
 
-    public ProdutoController(ProdutoService service) {
+    public CarroController(CarroService service) {
         this.service = service;
     }
 
     @GetMapping
-    @PreAuthorize("hasRole('CONSULTOR')")
-    @Operation(summary = "Listar produtos — CONSULTOR e superiores")
-    public ResponseEntity<List<ProdutoResponse>> listar() {
+    @PreAuthorize("hasRole('VENDEDOR')")
+    @Operation(summary = "Listar carros — VENDEDOR e superiores")
+    public ResponseEntity<List<CarroResponse>> listar() {
         return ResponseEntity.ok(service.listar());
     }
 
     @GetMapping("/{id}")
-    @PreAuthorize("hasRole('CONSULTOR')")
-    @Operation(summary = "Consultar produto — CONSULTOR e superiores")
-    public ResponseEntity<ProdutoResponse> buscar(@PathVariable Long id) {
+    @PreAuthorize("hasRole('VENDEDOR')")
+    @Operation(summary = "Consultar carro — VENDEDOR e superiores")
+    public ResponseEntity<CarroResponse> buscar(@PathVariable Long id) {
         return ResponseEntity.ok(service.buscar(id));
     }
 
     @PostMapping
     @PreAuthorize("hasRole('GERENTE')")
-    @Operation(summary = "Cadastrar produto — GERENTE e ADMIN")
-    public ResponseEntity<ProdutoResponse> cadastrar(@RequestBody @Valid ProdutoRequest dados) {
+    @Operation(summary = "Cadastrar carro — GERENTE e ADMIN")
+    public ResponseEntity<CarroResponse> cadastrar(@RequestBody @Valid CarroRequest dados) {
         return ResponseEntity.status(HttpStatus.CREATED).body(service.cadastrar(dados));
     }
 
     @PutMapping("/{id}")
     @PreAuthorize("hasRole('GERENTE')")
-    @Operation(summary = "Alterar produto — GERENTE e ADMIN")
-    public ResponseEntity<ProdutoResponse> atualizar(@PathVariable Long id, @RequestBody @Valid ProdutoRequest dados) {
+    @Operation(summary = "Alterar carro — GERENTE e ADMIN")
+    public ResponseEntity<CarroResponse> atualizar(@PathVariable Long id, @RequestBody @Valid CarroRequest dados) {
         return ResponseEntity.ok(service.atualizar(id, dados));
     }
 
     @DeleteMapping("/{id}")
     @PreAuthorize("hasRole('GERENTE')")
-    @Operation(summary = "Excluir produto — GERENTE e ADMIN")
+    @Operation(summary = "Excluir carro — GERENTE e ADMIN")
     public ResponseEntity<Void> excluir(@PathVariable Long id) {
         service.excluir(id);
         return ResponseEntity.noContent().build();

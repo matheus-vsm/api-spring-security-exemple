@@ -1,7 +1,7 @@
-# API de produtos com Spring Security
+# API de Carros com Spring Security
 
 API de exemplo com autenticação JWT, renovação de tokens e controle de acesso por perfil. Permite cadastrar usuários e
-gerenciar produtos pelo Swagger ou Postman.
+gerenciar carros pelo Swagger ou Postman.
 
 Desenvolvida com **Java 25, Spring Boot 4.2.0, Spring Security 7 e H2 em memória**.
 
@@ -45,8 +45,8 @@ docker compose ps
 docker compose down
 ```
 
-**Os dados não são persistidos.** Cada inicialização cria um administrador e dois produtos de exemplo. Parar ou
-reiniciar a aplicação descarta os usuários e produtos cadastrados e restaura os dados iniciais. Não há banco externo ou
+**Os dados não são persistidos.** Cada inicialização cria um administrador e dois carros de exemplo. Parar ou
+reiniciar a aplicação descarta os usuários e carros cadastrados e restaura os dados iniciais. Não há banco externo ou
 volume para configurar.
 
 ## Primeiro acesso
@@ -70,23 +70,23 @@ No Swagger:
 
 2. Copie o `accessToken` da resposta.
 3. Clique em **Authorize**, cole apenas o token, sem o prefixo `Bearer`, e aplique as credenciais.
-4. Execute `GET /produtos` para consultar os produtos iniciais.
+4. Execute `GET /carros` para consultar os carros iniciais.
 
 A resposta do login também contém `refreshToken`, `tokenType` e `expiresIn`, que informa a validade do acesso em
 segundos. Em outros clientes HTTP, envie o token no header `Authorization: Bearer <accessToken>`.
 
-Somente ADMIN pode cadastrar outros usuários. GERENTE e CONSULTOR devem ser criados por esse administrador antes de
+Somente ADMIN pode cadastrar outros usuários. GERENTE e VENDEDOR devem ser criados por esse administrador antes de
 fazer login com esses perfis.
 
 ## Perfis e permissões
 
-A hierarquia é **ADMIN > GERENTE > CONSULTOR**. Cada usuário tem um perfil e herda as permissões dos níveis inferiores.
+A hierarquia é **ADMIN > GERENTE > VENDEDOR**. Cada usuário tem um perfil e herda as permissões dos níveis inferiores.
 
-| Operação                             | CONSULTOR | GERENTE | ADMIN |
-|--------------------------------------|:---------:|:-------:|:-----:|
-| Listar e consultar produtos          |    Sim    |   Sim   |  Sim  |
-| Criar, alterar e excluir produtos    |     —     |   Sim   |  Sim  |
-| Cadastrar usuários e atribuir perfil |     —     |    —    |  Sim  |
+| Operação                             | VENDEDOR | GERENTE | ADMIN |
+|--------------------------------------|:--------:|:-------:|:-----:|
+| Listar e consultar carros            |   Sim    |   Sim   |  Sim  |
+| Criar, alterar e excluir carros      |    —     |   Sim   |  Sim  |
+| Cadastrar usuários e atribuir perfil |    —     |    —    |  Sim  |
 
 Os três perfis são fixos. Não há cadastro público de usuários nem CRUD de perfis.
 
@@ -105,7 +105,7 @@ Com o aplicativo desktop do Postman aberto, entre no workspace em que deseja tes
 2. Arraste os dois arquivos JSON para a janela de importação ou use a opção de selecionar arquivos do computador. Se
    necessário, importe um de cada vez.
 3. Confirme a importação, se solicitado, e aguarde a mensagem de conclusão.
-4. Em **Collections**, confira se apareceu **Spring Security — Produtos e hierarquia**.
+4. Em **Collections**, confira se apareceu **Spring Security — Carros e hierarquia**.
 5. Em **Environments**, confira se apareceu **Spring Security — Local**. Selecione esse ambiente no seletor de ambiente
    do Postman antes de enviar requisições.
 6. Abra o ambiente e confira se `baseUrl` aponta para a API iniciada, por padrão `http://localhost:8080`. Se estiver
@@ -119,7 +119,7 @@ a [documentação de importação do Postman](https://learning.postman.com/docs/
 
 Com a API iniciada e o ambiente local selecionado:
 
-1. Em **Collections**, abra o menu de opções da coleção **Spring Security — Produtos e hierarquia** e selecione **Run
+1. Em **Collections**, abra o menu de opções da coleção **Spring Security — Carros e hierarquia** e selecione **Run
    collection**. Algumas versões também exibem o botão **Run** na própria coleção.
 2. No **Collection Runner**, escolha execução **Functional / Local**, se essas opções aparecerem. Mantenha todas as
    requisições selecionadas, na ordem numerada, e uma iteração.
@@ -157,16 +157,16 @@ falha das requisições; confira o resumo das verificações.
 O contrato interativo está no [Swagger](http://localhost:8080/swagger-ui.html) e o documento JSON
 em [OpenAPI](http://localhost:8080/v3/api-docs).
 
-| Método | Rota             | Acesso                        |
-|--------|------------------|-------------------------------|
-| POST   | `/auth/login`    | Público, com e-mail e senha   |
-| POST   | `/auth/refresh`  | Refresh token válido no corpo |
-| POST   | `/usuarios`      | ADMIN                         |
-| GET    | `/produtos`      | CONSULTOR e superiores        |
-| GET    | `/produtos/{id}` | CONSULTOR e superiores        |
-| POST   | `/produtos`      | GERENTE e ADMIN               |
-| PUT    | `/produtos/{id}` | GERENTE e ADMIN               |
-| DELETE | `/produtos/{id}` | GERENTE e ADMIN               |
+| Método | Rota            | Acesso                        |
+|--------|-----------------|-------------------------------|
+| POST   | `/auth/login`   | Público, com e-mail e senha   |
+| POST   | `/auth/refresh` | Refresh token válido no corpo |
+| POST   | `/usuarios`     | ADMIN                         |
+| GET    | `/carros`       | VENDEDOR e superiores         |
+| GET    | `/carros/{id}`  | VENDEDOR e superiores         |
+| POST   | `/carros`       | GERENTE e ADMIN               |
+| PUT    | `/carros/{id}`  | GERENTE e ADMIN               |
+| DELETE | `/carros/{id}`  | GERENTE e ADMIN               |
 
 ### Cadastrar usuário
 
@@ -184,20 +184,27 @@ Envie em `POST /usuarios`, autenticado como ADMIN:
 E-mails são únicos e normalizados para minúsculas. O nome aceita até 100 caracteres; o e-mail, até 254. A senha exige de
 8 a 64 caracteres e até 72 bytes em UTF-8. As respostas de usuários não incluem senha nem hash.
 
-### Cadastrar ou alterar produto
+### Cadastrar ou alterar carro
 
-Use este formato em `POST /produtos` ou `PUT /produtos/{id}`:
+Use este formato em `POST /carros` ou `PUT /carros/{id}`:
 
 ```json
 {
-  "nome": "Monitor",
-  "descricao": "Monitor de 24 polegadas",
-  "preco": 899.90
+  "marca": "Toyota",
+  "modelo": "Corolla",
+  "ano": 2025,
+  "valor": 120000.00,
+  "condicao": "USADO"
 }
 ```
 
-Nome e descrição são obrigatórios e aceitam até 100 e 500 caracteres, respectivamente. O preço deve ser positivo, com
-até dez dígitos inteiros e duas casas decimais.
+Marca e modelo são obrigatórios e aceitam até 100 caracteres cada. O ano é obrigatório e deve estar entre 1886 e
+
+2100. O valor deve ser positivo, com até dez dígitos inteiros e duas casas decimais. A condição é obrigatória e aceita
+      `NOVO` ou `USADO`.
+
+Os valores dos exemplos são fictícios. A API demonstra o cadastro de veículos e o controle de acesso, sem cálculo de
+financiamento.
 
 ### Renovar o acesso
 
@@ -219,7 +226,7 @@ A resposta contém um novo par de tokens. Use o novo `accessToken` nas próximas
 | 400    | Dados inválidos                                              |
 | 401    | Credenciais ou autenticação ausentes, inválidas ou expiradas |
 | 403    | Usuário autenticado sem permissão para a operação            |
-| 404    | Produto inexistente                                          |
+| 404    | Carro inexistente                                            |
 | 409    | E-mail já cadastrado                                         |
 
 ## Configuração

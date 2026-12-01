@@ -8,7 +8,7 @@ public record UsuarioResponse(
         String email,
         Perfil perfil
 ) {
-    public static UsuarioResponse de(Usuario usuario) {
+    public static UsuarioResponse toResponse(Usuario usuario) {
         return new UsuarioResponse(usuario.getId(), usuario.getNome(), usuario.getEmail(), usuario.getPerfil());
     }
 }

@@ -6,7 +6,7 @@ explicar o comportamento. Para instalar e iniciar a aplicação, consulte o [REA
 ## Objetivo da demonstração
 
 Demonstrar como uma API identifica o usuário, valida um token e decide quais operações ele pode executar. O exemplo usa
-produtos para tornar visíveis as permissões dos perfis ADMIN, GERENTE e CONSULTOR.
+carros para tornar visíveis as permissões dos perfis ADMIN, GERENTE e VENDEDOR.
 
 A sequência principal é: acesso sem autenticação → login → permissões por perfil → herança → renovação de acesso.
 
@@ -15,7 +15,7 @@ A sequência principal é: acesso sem autenticação → login → permissões p
 - Inicie a API seguindo o [README](README.md#executar-com-docker) e confirme que o Swagger abre.
 - Confira se a porta e as credenciais continuam com os valores padrão; se mudaram, ajuste as chamadas e o ambiente
   Postman.
-- Para começar com dados limpos, reinicie apenas esta aplicação. O H2 recria o administrador e os dois produtos
+- Para começar com dados limpos, reinicie apenas esta aplicação. O H2 recria o administrador e os dois carros
   iniciais; cadastros anteriores serão descartados.
 - Deixe o Swagger sem autorização aplicada para começar pelo cenário de acesso negado. Não reinicie a API depois de
   cadastrar os usuários da demonstração.
@@ -26,19 +26,19 @@ A sequência principal é: acesso sem autenticação → login → permissões p
 Os usuários abaixo são uma sugestão para a demonstração manual. Somente o administrador existe ao iniciar a API; os
 demais serão cadastrados durante o roteiro.
 
-| Usuário               | E-mail            | Senha de demonstração | Perfil    |
-|-----------------------|-------------------|-----------------------|-----------|
-| Administrador inicial | admin@exemplo.com | Admin@123             | ADMIN     |
-| Matheus                   | matheus@exemplo.com   | Senha@123             | GERENTE   |
-| Alice                 | alice@exemplo.com | Senha@123             | CONSULTOR |
+| Usuário               | E-mail              | Senha de demonstração | Perfil   |
+|-----------------------|---------------------|-----------------------|----------|
+| Administrador inicial | admin@exemplo.com   | Admin@123             | ADMIN    |
+| Matheus               | matheus@exemplo.com | Senha@123             | GERENTE  |
+| Alice                 | alice@exemplo.com   | Senha@123             | VENDEDOR |
 
 ## Roteiro pelo Swagger
 
 ### 1. Consultar sem autenticação
 
-Execute `GET /produtos` sem preencher o **Authorize**.
+Execute `GET /carros` sem preencher o **Authorize**.
 
-**Resultado esperado:** 401. Explique que a API exige uma identidade válida para acessar produtos.
+**Resultado esperado:** 401. Explique que a API exige uma identidade válida para acessar carros.
 
 ### 2. Autenticar como administrador
 
@@ -49,9 +49,9 @@ Em `POST /auth/login`, use as credenciais iniciais do [README](README.md#primeir
 - `tokenType`: Bearer.
 - `expiresIn`: validade do acesso em segundos; por padrão, 900.
 
-Copie o `accessToken` e aplique-o em **Authorize**, sem escrever o prefixo `Bearer`. Execute `GET /produtos` novamente.
+Copie o `accessToken` e aplique-o em **Authorize**, sem escrever o prefixo `Bearer`. Execute `GET /carros` novamente.
 
-**Resultado esperado:** 200, com Teclado e Mouse. A requisição passa a incluir o header de autenticação.
+**Resultado esperado:** 200, com Toyota Corolla e Toyota Yaris. A requisição passa a incluir o header de autenticação.
 
 ### 3. Cadastrar os outros perfis
 
@@ -66,29 +66,29 @@ Como ADMIN, envie em `POST /usuarios`:
 }
 ```
 
-Depois cadastre o CONSULTOR:
+Depois cadastre o VENDEDOR:
 
 ```json
 {
   "nome": "Alice",
   "email": "alice@exemplo.com",
   "senha": "Senha@123",
-  "perfil": "CONSULTOR"
+  "perfil": "VENDEDOR"
 }
 ```
 
 **Resultado esperado:** 201 em ambos os cadastros, sem senha na resposta. Cada usuário recebe um único perfil. Se o
 e-mail já existir, a API retorna 409; use outro e-mail ou prepare uma instância limpa antes da apresentação.
 
-### 4. Demonstrar as permissões do CONSULTOR
+### 4. Demonstrar as permissões do VENDEDOR
 
 Faça login como Alice. Substitua a autorização do Swagger pelo `accessToken` desse login; use **Remove authorization**
 antes de aplicar o novo valor, caso necessário.
 
 | Chamada                                           | Resultado esperado | O que explicar                                    |
 |---------------------------------------------------|--------------------|---------------------------------------------------|
-| `GET /produtos`                                   | 200                | CONSULTOR pode consultar.                         |
-| `POST /produtos`, com o exemplo válido do README  | 403                | CONSULTOR não pode criar produtos.                |
+| `GET /carros`                                     | 200                | VENDEDOR pode consultar.                          |
+| `POST /carros`, com o exemplo válido do README    | 403                | VENDEDOR não pode criar carros.                   |
 | `POST /usuarios`, com dados válidos e e-mail novo | 403                | Estar autenticado não permite cadastrar usuários. |
 
 Use corpos válidos para que a demonstração destaque a autorização. Guarde a diferença: 401 é falta de autenticação
@@ -98,26 +98,26 @@ válida; 403 é falta de permissão.
 
 Faça login como Matheus e substitua o token no **Authorize**.
 
-1. Consulte os produtos: 200.
-2. Cadastre um produto usando o [exemplo do README](README.md#cadastrar-ou-alterar-produto): 201. Anote o `id`
+1. Consulte os carros: 200.
+2. Cadastre um carro usando o [exemplo do README](README.md#cadastrar-ou-alterar-carro): 201. Anote o `id`
    retornado.
-3. Altere esse produto com `PUT /produtos/{id}`: 200.
-4. Consulte-o com `GET /produtos/{id}`: 200.
-5. Exclua-o com `DELETE /produtos/{id}`: 204.
-6. Consulte o produto excluído: 404.
+3. Altere esse carro com `PUT /carros/{id}`: 200.
+4. Consulte-o com `GET /carros/{id}`: 200.
+5. Exclua-o com `DELETE /carros/{id}`: 204.
+6. Consulte o carro excluído: 404.
 7. Tente cadastrar um usuário com corpo válido: 403.
 
-Explique que GERENTE herda a consulta de CONSULTOR e acrescenta a escrita de produtos. O cadastro de usuários continua
+Explique que GERENTE herda a consulta de VENDEDOR e acrescenta a escrita de carros. O cadastro de usuários continua
 restrito a ADMIN.
 
 ### 6. Explicar a herança do ADMIN
 
-Volte ao login de ADMIN e atualize a autorização. Consulte e cadastre um produto.
+Volte ao login de ADMIN e atualize a autorização. Consulte e cadastre um carro.
 
-**Resultado esperado:** 200 na consulta e 201 no cadastro. O ADMIN passa pelas regras de CONSULTOR e GERENTE usando
+**Resultado esperado:** 200 na consulta e 201 no cadastro. O ADMIN passa pelas regras de VENDEDOR e GERENTE usando
 apenas seu próprio perfil.
 
-Abra `SecurityConfig.roleHierarchy()` e as anotações de `ProdutoController`. Aponte que a escrita exige
+Abra `SecurityConfig.roleHierarchy()` e as anotações de `CarroController`. Aponte que a escrita exige
 `hasRole('GERENTE')`; a hierarquia permite ADMIN nessa mesma regra.
 
 ### 7. Renovar o acesso
@@ -126,12 +126,12 @@ Guarde o `refreshToken` de um login e envie-o em `POST /auth/refresh`, seguindo
 o [formato do README](README.md#renovar-o-acesso).
 
 **Resultado esperado:** 200 com um novo par de tokens. Aplique o novo `accessToken` no **Authorize** e consulte
-produtos: 200.
+carros: 200.
 
 Não é necessário esperar quinze minutos para demonstrar a renovação. Explique que o refresh anterior continua válido até
 expirar; este exemplo não implementa revogação.
 
-Para mostrar a separação entre os tipos, aplique um refresh token no **Authorize** e consulte produtos: 401. Ao enviar
+Para mostrar a separação entre os tipos, aplique um refresh token no **Authorize** e consulte carros: 401. Ao enviar
 um token de acesso no campo `refreshToken`, a renovação também retorna 401. Depois restaure um token de acesso válido.
 
 ## Como explicar o fluxo no código
@@ -181,7 +181,7 @@ Os links partem da raiz deste repositório. A ordem abaixo acompanha o fluxo apr
 | [UsuarioService](src/main/java/br/com/exemplo/securityapi/usuario/UsuarioService.java)                      | `UserDetailsService`, criação do hash, e-mail único e uma autoridade por usuário.     |
 | [TokenService](src/main/java/br/com/exemplo/securityapi/autenticacao/TokenService.java)                     | Claims, HMAC256, expiração, finalidade e relógio usado nos testes.                    |
 | [FiltroTokenAcesso](src/main/java/br/com/exemplo/securityapi/security/FiltroTokenAcesso.java)               | Bearer, consulta ao usuário e preenchimento do contexto da requisição.                |
-| [ProdutoController](src/main/java/br/com/exemplo/securityapi/produto/ProdutoController.java)                | Consulta exige CONSULTOR; escrita exige GERENTE.                                      |
+| [CarroController](src/main/java/br/com/exemplo/securityapi/carro/CarroController.java)                      | Consulta exige VENDEDOR; escrita exige GERENTE.                                       |
 | [UsuarioController](src/main/java/br/com/exemplo/securityapi/usuario/UsuarioController.java)                | Cadastro exige ADMIN.                                                                 |
 | [TratadorErros](src/main/java/br/com/exemplo/securityapi/erro/TratadorErros.java)                           | Erros de autenticação, autorização, validação e negócio.                              |
 | [ApiSecurityTest](src/test/java/br/com/exemplo/securityapi/ApiSecurityTest.java)                            | Cenários HTTP com filtros reais e testes de permissões dos três perfis.               |
@@ -194,7 +194,7 @@ Os links partem da raiz deste repositório. A ordem abaixo acompanha o fluxo apr
 - **Stateless não significa ausência de banco.** A API não mantém uma sessão HTTP entre chamadas, mas consulta o usuário
   durante a autenticação de cada requisição.
 - **A hierarquia evita repetir perfis.** ADMIN tem uma autoridade armazenada; a avaliação das permissões inclui GERENTE
-  e CONSULTOR.
+  e VENDEDOR.
 - **O CSRF está desabilitado para este modelo.** A API autentica por token no header, sem cookies de autenticação. Essa
   configuração deve ser revista se o modelo de autenticação mudar.
 - **Remove authorization no Swagger limpa o envio do token pelo cliente.** Não revoga o token no servidor e não equivale
@@ -206,7 +206,7 @@ Os links partem da raiz deste repositório. A ordem abaixo acompanha o fluxo apr
 
 Para problemas de inicialização, porta, 401 ou 403 inesperados, use a
 seção [Problemas comuns](README.md#problemas-comuns). Não reinicie a aplicação para corrigir apenas um token expirado:
-tente renovar o acesso ou faça login novamente, preservando os usuários e produtos da demonstração.
+tente renovar o acesso ou faça login novamente, preservando os usuários e carros da demonstração.
 
 Se faltar tempo para percorrer as chamadas manualmente, execute a coleção Postman pelo Runner. Ela mostra os cenários de
 sucesso e erro e a renovação; depois abra o código da hierarquia e de um controller para relacionar os resultados às

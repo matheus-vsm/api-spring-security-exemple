@@ -1,6 +1,6 @@
 {
   "info": {
-    "name": "Spring Security — Produtos e hierarquia",
+    "name": "Spring Security — Carros e hierarquia",
     "description": "Execute em ordem. Requer aplicação local iniciada. Cada execução cria e-mails únicos. Tokens são capturados somente em variáveis locais da coleção.",
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
   },
@@ -10,7 +10,7 @@
       "request": {
         "method": "GET",
         "header": [],
-        "url": "{{baseUrl}}/produtos",
+        "url": "{{baseUrl}}/carros",
         "auth": {
           "type": "noauth"
         }
@@ -22,7 +22,7 @@
             "type": "text/javascript",
             "exec": [
               "pm.collectionVariables.set(\"demoRunId\", pm.variables.replaceIn(\"{{$guid}}\"));",
-              "for (const key of [\"adminAccessToken\",\"adminRefreshToken\",\"gerenteAccessToken\",\"gerenteRefreshToken\",\"consultorAccessToken\",\"consultorRefreshToken\",\"produtoId\",\"produtoAdminId\",\"refreshAnterior\"]) pm.collectionVariables.unset(key);"
+              "for (const key of [\"adminAccessToken\",\"adminRefreshToken\",\"gerenteAccessToken\",\"gerenteRefreshToken\",\"vendedorAccessToken\",\"vendedorRefreshToken\",\"carroId\",\"carroAdminId\",\"refreshAnterior\"]) pm.collectionVariables.unset(key);"
             ]
           }
         },
@@ -123,7 +123,7 @@
       ]
     },
     {
-      "name": "04 - ADMIN cadastra CONSULTOR",
+      "name": "04 - ADMIN cadastra VENDEDOR",
       "request": {
         "method": "POST",
         "header": [
@@ -145,7 +145,7 @@
         },
         "body": {
           "mode": "raw",
-          "raw": "{\n  \"nome\": \"Consultor\",\n  \"email\": \"consultor-{{demoRunId}}@exemplo.com\",\n  \"senha\": \"{{userPassword}}\",\n  \"perfil\": \"CONSULTOR\"\n}",
+          "raw": "{\n  \"nome\": \"Vendedor\",\n  \"email\": \"vendedor-{{demoRunId}}@exemplo.com\",\n  \"senha\": \"{{userPassword}}\",\n  \"perfil\": \"VENDEDOR\"\n}",
           "options": {
             "raw": {
               "language": "json"
@@ -160,7 +160,7 @@
             "type": "text/javascript",
             "exec": [
               "pm.test(\"HTTP 201\", () => pm.response.to.have.status(201));",
-              "pm.test(\"Perfil atribuído\", () => pm.expect(pm.response.json().perfil).to.eql(\"CONSULTOR\"));",
+              "pm.test(\"Perfil atribuído\", () => pm.expect(pm.response.json().perfil).to.eql(\"VENDEDOR\"));",
               "pm.test(\"Senha não exposta\", () => pm.expect(pm.response.json()).not.to.have.property(\"senha\"));"
             ]
           }
@@ -211,11 +211,11 @@
       ]
     },
     {
-      "name": "06 - ADMIN herda consulta de CONSULTOR",
+      "name": "06 - ADMIN herda consulta de VENDEDOR",
       "request": {
         "method": "GET",
         "header": [],
-        "url": "{{baseUrl}}/produtos",
+        "url": "{{baseUrl}}/carros",
         "auth": {
           "type": "bearer",
           "bearer": [
@@ -249,7 +249,7 @@
             "value": "application/json"
           }
         ],
-        "url": "{{baseUrl}}/produtos",
+        "url": "{{baseUrl}}/carros",
         "auth": {
           "type": "bearer",
           "bearer": [
@@ -262,7 +262,7 @@
         },
         "body": {
           "mode": "raw",
-          "raw": "{\n  \"nome\": \"Monitor da apresentação\",\n  \"descricao\": \"Produto criado pela coleção\",\n  \"preco\": 899.9\n}",
+          "raw": "{\n  \"marca\": \"Toyota\",\n  \"modelo\": \"Corolla\",\n  \"ano\": 2025,\n  \"valor\": 120000.0,\n  \"condicao\": \"USADO\"\n}",
           "options": {
             "raw": {
               "language": "json"
@@ -277,18 +277,18 @@
             "type": "text/javascript",
             "exec": [
               "pm.test(\"HTTP 201\", () => pm.response.to.have.status(201));",
-              "pm.collectionVariables.set(\"produtoAdminId\", pm.response.json().id);"
+              "pm.collectionVariables.set(\"carroAdminId\", pm.response.json().id);"
             ]
           }
         }
       ]
     },
     {
-      "name": "08 - ADMIN exclui seu produto",
+      "name": "08 - ADMIN exclui seu carro",
       "request": {
         "method": "DELETE",
         "header": [],
-        "url": "{{baseUrl}}/produtos/{{produtoAdminId}}",
+        "url": "{{baseUrl}}/carros/{{carroAdminId}}",
         "auth": {
           "type": "bearer",
           "bearer": [
@@ -313,7 +313,7 @@
       ]
     },
     {
-      "name": "09 - Login CONSULTOR",
+      "name": "09 - Login VENDEDOR",
       "request": {
         "method": "POST",
         "header": [
@@ -328,7 +328,7 @@
         },
         "body": {
           "mode": "raw",
-          "raw": "{\n  \"email\": \"consultor-{{demoRunId}}@exemplo.com\",\n  \"senha\": \"{{userPassword}}\"\n}",
+          "raw": "{\n  \"email\": \"vendedor-{{demoRunId}}@exemplo.com\",\n  \"senha\": \"{{userPassword}}\"\n}",
           "options": {
             "raw": {
               "language": "json"
@@ -344,8 +344,8 @@
             "exec": [
               "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
               "const body = pm.response.json();",
-              "pm.collectionVariables.set(\"consultorAccessToken\", body.accessToken);",
-              "pm.collectionVariables.set(\"consultorRefreshToken\", body.refreshToken);",
+              "pm.collectionVariables.set(\"vendedorAccessToken\", body.accessToken);",
+              "pm.collectionVariables.set(\"vendedorRefreshToken\", body.refreshToken);",
               "pm.test(\"Dois tokens distintos\", () => { pm.expect(body.accessToken).to.be.a(\"string\"); pm.expect(body.refreshToken).not.to.eql(body.accessToken); });"
             ]
           }
@@ -353,17 +353,17 @@
       ]
     },
     {
-      "name": "10 - CONSULTOR consulta produtos",
+      "name": "10 - VENDEDOR consulta carros",
       "request": {
         "method": "GET",
         "header": [],
-        "url": "{{baseUrl}}/produtos",
+        "url": "{{baseUrl}}/carros",
         "auth": {
           "type": "bearer",
           "bearer": [
             {
               "key": "token",
-              "value": "{{consultorAccessToken}}",
+              "value": "{{vendedorAccessToken}}",
               "type": "string"
             }
           ]
@@ -382,7 +382,7 @@
       ]
     },
     {
-      "name": "11 - CONSULTOR não cria produto: 403",
+      "name": "11 - VENDEDOR não cria carro: 403",
       "request": {
         "method": "POST",
         "header": [
@@ -391,20 +391,20 @@
             "value": "application/json"
           }
         ],
-        "url": "{{baseUrl}}/produtos",
+        "url": "{{baseUrl}}/carros",
         "auth": {
           "type": "bearer",
           "bearer": [
             {
               "key": "token",
-              "value": "{{consultorAccessToken}}",
+              "value": "{{vendedorAccessToken}}",
               "type": "string"
             }
           ]
         },
         "body": {
           "mode": "raw",
-          "raw": "{\n  \"nome\": \"Monitor da apresentação\",\n  \"descricao\": \"Produto criado pela coleção\",\n  \"preco\": 899.9\n}",
+          "raw": "{\n  \"marca\": \"Toyota\",\n  \"modelo\": \"Corolla\",\n  \"ano\": 2025,\n  \"valor\": 120000.0,\n  \"condicao\": \"USADO\"\n}",
           "options": {
             "raw": {
               "language": "json"
@@ -425,7 +425,7 @@
       ]
     },
     {
-      "name": "12 - CONSULTOR não cadastra ADMIN: 403",
+      "name": "12 - VENDEDOR não cadastra ADMIN: 403",
       "request": {
         "method": "POST",
         "header": [
@@ -440,7 +440,7 @@
           "bearer": [
             {
               "key": "token",
-              "value": "{{consultorAccessToken}}",
+              "value": "{{vendedorAccessToken}}",
               "type": "string"
             }
           ]
@@ -508,11 +508,11 @@
       ]
     },
     {
-      "name": "14 - GERENTE herda consulta de CONSULTOR",
+      "name": "14 - GERENTE herda consulta de VENDEDOR",
       "request": {
         "method": "GET",
         "header": [],
-        "url": "{{baseUrl}}/produtos",
+        "url": "{{baseUrl}}/carros",
         "auth": {
           "type": "bearer",
           "bearer": [
@@ -537,7 +537,7 @@
       ]
     },
     {
-      "name": "15 - GERENTE cria produto",
+      "name": "15 - GERENTE cria carro",
       "request": {
         "method": "POST",
         "header": [
@@ -546,7 +546,7 @@
             "value": "application/json"
           }
         ],
-        "url": "{{baseUrl}}/produtos",
+        "url": "{{baseUrl}}/carros",
         "auth": {
           "type": "bearer",
           "bearer": [
@@ -559,7 +559,7 @@
         },
         "body": {
           "mode": "raw",
-          "raw": "{\n  \"nome\": \"Monitor da apresentação\",\n  \"descricao\": \"Produto criado pela coleção\",\n  \"preco\": 899.9\n}",
+          "raw": "{\n  \"marca\": \"Toyota\",\n  \"modelo\": \"Corolla\",\n  \"ano\": 2025,\n  \"valor\": 120000.0,\n  \"condicao\": \"USADO\"\n}",
           "options": {
             "raw": {
               "language": "json"
@@ -574,15 +574,15 @@
             "type": "text/javascript",
             "exec": [
               "pm.test(\"HTTP 201\", () => pm.response.to.have.status(201));",
-              "pm.collectionVariables.set(\"produtoId\", pm.response.json().id);",
-              "pm.test(\"Preço preservado\", () => pm.expect(pm.response.json().preco).to.eql(899.9));"
+              "pm.collectionVariables.set(\"carroId\", pm.response.json().id);",
+              "pm.test(\"Valor preservado\", () => pm.expect(pm.response.json().valor).to.eql(120000));"
             ]
           }
         }
       ]
     },
     {
-      "name": "16 - GERENTE altera produto",
+      "name": "16 - GERENTE altera carro",
       "request": {
         "method": "PUT",
         "header": [
@@ -591,7 +591,7 @@
             "value": "application/json"
           }
         ],
-        "url": "{{baseUrl}}/produtos/{{produtoId}}",
+        "url": "{{baseUrl}}/carros/{{carroId}}",
         "auth": {
           "type": "bearer",
           "bearer": [
@@ -604,7 +604,7 @@
         },
         "body": {
           "mode": "raw",
-          "raw": "{\n  \"nome\": \"Monitor atualizado\",\n  \"descricao\": \"Alterado pelo gerente\",\n  \"preco\": 999\n}",
+          "raw": "{\n  \"marca\": \"Toyota\",\n  \"modelo\": \"Corolla Cross\",\n  \"ano\": 2026,\n  \"valor\": 180000.0,\n  \"condicao\": \"NOVO\"\n}",
           "options": {
             "raw": {
               "language": "json"
@@ -619,24 +619,24 @@
             "type": "text/javascript",
             "exec": [
               "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
-              "pm.test(\"Nome atualizado\", () => pm.expect(pm.response.json().nome).to.eql(\"Monitor atualizado\"));"
+              "pm.test(\"Modelo atualizado\", () => pm.expect(pm.response.json().modelo).to.eql(\"Corolla Cross\"));"
             ]
           }
         }
       ]
     },
     {
-      "name": "17 - CONSULTOR consulta o produto atualizado",
+      "name": "17 - VENDEDOR consulta o carro atualizado",
       "request": {
         "method": "GET",
         "header": [],
-        "url": "{{baseUrl}}/produtos/{{produtoId}}",
+        "url": "{{baseUrl}}/carros/{{carroId}}",
         "auth": {
           "type": "bearer",
           "bearer": [
             {
               "key": "token",
-              "value": "{{consultorAccessToken}}",
+              "value": "{{vendedorAccessToken}}",
               "type": "string"
             }
           ]
@@ -655,7 +655,7 @@
       ]
     },
     {
-      "name": "18 - CONSULTOR não altera produto: 403",
+      "name": "18 - VENDEDOR não altera carro: 403",
       "request": {
         "method": "PUT",
         "header": [
@@ -664,20 +664,20 @@
             "value": "application/json"
           }
         ],
-        "url": "{{baseUrl}}/produtos/{{produtoId}}",
+        "url": "{{baseUrl}}/carros/{{carroId}}",
         "auth": {
           "type": "bearer",
           "bearer": [
             {
               "key": "token",
-              "value": "{{consultorAccessToken}}",
+              "value": "{{vendedorAccessToken}}",
               "type": "string"
             }
           ]
         },
         "body": {
           "mode": "raw",
-          "raw": "{\n  \"nome\": \"Monitor da apresentação\",\n  \"descricao\": \"Produto criado pela coleção\",\n  \"preco\": 899.9\n}",
+          "raw": "{\n  \"marca\": \"Toyota\",\n  \"modelo\": \"Corolla\",\n  \"ano\": 2025,\n  \"valor\": 120000.0,\n  \"condicao\": \"USADO\"\n}",
           "options": {
             "raw": {
               "language": "json"
@@ -698,17 +698,17 @@
       ]
     },
     {
-      "name": "19 - CONSULTOR não exclui produto: 403",
+      "name": "19 - VENDEDOR não exclui carro: 403",
       "request": {
         "method": "DELETE",
         "header": [],
-        "url": "{{baseUrl}}/produtos/{{produtoId}}",
+        "url": "{{baseUrl}}/carros/{{carroId}}",
         "auth": {
           "type": "bearer",
           "bearer": [
             {
               "key": "token",
-              "value": "{{consultorAccessToken}}",
+              "value": "{{vendedorAccessToken}}",
               "type": "string"
             }
           ]
@@ -770,7 +770,7 @@
       ]
     },
     {
-      "name": "21 - Produto inválido: 400",
+      "name": "21 - Carro inválido: 400",
       "request": {
         "method": "POST",
         "header": [
@@ -779,7 +779,7 @@
             "value": "application/json"
           }
         ],
-        "url": "{{baseUrl}}/produtos",
+        "url": "{{baseUrl}}/carros",
         "auth": {
           "type": "bearer",
           "bearer": [
@@ -792,7 +792,7 @@
         },
         "body": {
           "mode": "raw",
-          "raw": "{\n  \"nome\": \"Inválido\",\n  \"descricao\": \"Preço negativo\",\n  \"preco\": -1\n}",
+          "raw": "{\n  \"marca\": \"Toyota\",\n  \"modelo\": \"Corolla\",\n  \"ano\": 2025,\n  \"valor\": -1,\n  \"condicao\": \"USADO\"\n}",
           "options": {
             "raw": {
               "language": "json"
@@ -813,11 +813,11 @@
       ]
     },
     {
-      "name": "22 - GERENTE exclui produto",
+      "name": "22 - GERENTE exclui carro",
       "request": {
         "method": "DELETE",
         "header": [],
-        "url": "{{baseUrl}}/produtos/{{produtoId}}",
+        "url": "{{baseUrl}}/carros/{{carroId}}",
         "auth": {
           "type": "bearer",
           "bearer": [
@@ -842,11 +842,11 @@
       ]
     },
     {
-      "name": "23 - Produto excluído: 404",
+      "name": "23 - Carro excluído: 404",
       "request": {
         "method": "GET",
         "header": [],
-        "url": "{{baseUrl}}/produtos/{{produtoId}}",
+        "url": "{{baseUrl}}/carros/{{carroId}}",
         "auth": {
           "type": "bearer",
           "bearer": [
@@ -917,7 +917,7 @@
       "request": {
         "method": "GET",
         "header": [],
-        "url": "{{baseUrl}}/produtos",
+        "url": "{{baseUrl}}/carros",
         "auth": {
           "type": "bearer",
           "bearer": [
@@ -1018,7 +1018,7 @@
       "request": {
         "method": "GET",
         "header": [],
-        "url": "{{baseUrl}}/produtos",
+        "url": "{{baseUrl}}/carros",
         "auth": {
           "type": "bearer",
           "bearer": [

@@ -61,6 +61,6 @@ public class UsuarioService implements UserDetailsService {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "A senha deve ter até 72 bytes em UTF-8.");
         }
         Usuario usuario = new Usuario(dados.nome().strip(), email, encoder.encode(dados.senha()), dados.perfil());
-        return UsuarioResponse.de(repository.saveAndFlush(usuario));
+        return UsuarioResponse.toResponse(repository.saveAndFlush(usuario));
     }
 }
