@@ -1,0 +1,12 @@
+.git
+.idea
+.vscode
+target
+artifacts
+postman
+.env
+.env.*
+*.log
+*.iml
+README.md
+PLANO.md
