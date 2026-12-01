@@ -1,140 +1,86 @@
 # API de produtos com Spring Security
 
-Exemplo didático com **Java 25, Spring Boot 4.2.0, Spring Security 7, JWT, refresh token e H2 em memória**. A aplicação
-permite apresentar autenticação e autorização em uma API concreta pelo Swagger ou Postman.
+API de exemplo com autenticação JWT, renovação de tokens e controle de acesso por perfil. Permite cadastrar usuários e
+gerenciar produtos pelo Swagger ou Postman.
 
-## Executar com Docker (recomendado)
+Desenvolvida com **Java 25, Spring Boot 4.2.0, Spring Security 7 e H2 em memória**.
 
-É necessário apenas **Docker com Docker Compose**. No Windows ou macOS, instale e abra
-o [Docker Desktop](https://www.docker.com/products/docker-desktop/). No Windows, use o modo de containers Linux. Não é
-necessário instalar Java, Maven ou banco na máquina.
+## Executar com Docker
 
-1. Baixe ou clone este projeto e abra um terminal na pasta que contém `compose.yaml`.
-2. Confira se o Docker está iniciado:
+É necessário ter Docker e Docker Compose instalados e iniciados. No Windows e macOS, pode ser usado
+o [Docker Desktop](https://www.docker.com/products/docker-desktop/). No Windows, selecione containers Linux. Java, Maven
+e banco de dados não precisam ser instalados separadamente.
+
+1. Baixe ou clone o projeto e abra o terminal na pasta que contém `compose.yaml`.
+2. Verifique a instalação:
 
    ```shell
    docker version
    docker compose version
    ```
 
-3. Construa a imagem e inicie a API em segundo plano:
+3. Construa a imagem e inicie a aplicação:
 
    ```shell
    docker compose up -d --build
    ```
 
-   A primeira execução baixa as imagens e dependências, compila o projeto com Java 25 e executa os testes. As execuções
-   seguintes reaproveitam o cache. O Dockerfile usa a imagem
-   oficial [Eclipse Temurin](https://hub.docker.com/_/eclipse-temurin) para compilar com JDK 25 e executar com JRE 25,
-   com usuário sem privilégios de root.
-
-4. Acompanhe a inicialização:
+4. Acompanhe os logs até aparecer `Started SecurityApiApplication`:
 
    ```shell
    docker compose logs -f api
    ```
 
-   Aguarde a mensagem `Started SecurityApiApplication`. Use `Ctrl+C` para sair dos logs; a API continuará rodando.
+   `Ctrl+C` encerra a visualização dos logs; a aplicação continua rodando.
 
-5. Abra o [Swagger](http://localhost:8080/swagger-ui.html) e faça login em `POST /auth/login` com `admin@exemplo.com` /
-   `Admin@123`. Copie o `accessToken`, clique em **Authorize** e cole apenas o token. O roteiro completo está mais
-   abaixo.
+5. Acesse o [Swagger](http://localhost:8080/swagger-ui.html).
 
-Para ver o estado da aplicação e para encerrá-la:
+A primeira construção baixa as imagens e dependências, compila o projeto e executa os testes. As seguintes reaproveitam
+o cache. Para reconstruir a imagem após alterar o código, execute novamente `docker compose up -d --build`.
+
+Para consultar o estado e encerrar a aplicação:
 
 ```shell
 docker compose ps
 docker compose down
 ```
 
-Após alterar o código, execute novamente `docker compose up -d --build`. O H2 fica em memória: parar, reiniciar ou
-recriar o container descarta os usuários e produtos cadastrados e restaura os dados iniciais. Não há volume de banco
-para configurar.
+**Os dados não são persistidos.** Cada inicialização cria um administrador e dois produtos de exemplo. Parar ou
+reiniciar a aplicação descarta os usuários e produtos cadastrados e restaura os dados iniciais. Não há banco externo ou
+volume para configurar.
 
-### Se a porta 8080 estiver ocupada
+## Primeiro acesso
 
-Encerre a instância Java que está usando a porta ou crie um arquivo `.env` ao lado de `compose.yaml` com:
+O administrador inicial usa estas credenciais de demonstração:
 
-```dotenv
-API_PORT=8081
-```
+| E-mail            | Senha     | Perfil |
+|-------------------|-----------|--------|
+| admin@exemplo.com | Admin@123 | ADMIN  |
 
-Em seguida, execute `docker compose up -d --build` e
-acesse [Swagger na porta 8081](http://localhost:8081/swagger-ui.html). No Postman, ajuste `baseUrl` para
-`http://localhost:8081`. `API_PORT` altera a porta da máquina; a API continua usando 8080 dentro do container.
+No Swagger:
 
-### Configuração opcional pelo Docker Compose
+1. Abra `POST /auth/login`, clique em **Try it out** e envie:
 
-O Compose lê as variáveis do arquivo `.env` na raiz. Por exemplo:
+   ```json
+   {
+     "email": "admin@exemplo.com",
+     "senha": "Admin@123"
+   }
+   ```
 
-```dotenv
-API_PORT=8080
-DEMO_ADMIN_EMAIL=admin@exemplo.com
-DEMO_ADMIN_PASSWORD=Admin@123
-JWT_SECRET=segredo-de-exemplo-com-pelo-menos-32-caracteres
-JWT_ACCESS_TTL=15m
-JWT_REFRESH_TTL=2h
-```
+2. Copie o `accessToken` da resposta.
+3. Clique em **Authorize**, cole apenas o token, sem o prefixo `Bearer`, e aplique as credenciais.
+4. Execute `GET /produtos` para consultar os produtos iniciais.
 
-Esse arquivo é local e fica fora do contexto de build. Após alterá-lo, execute `docker compose up -d` para recriar a
-configuração do container. Ajuste também o ambiente Postman se mudar as credenciais. Os valores padrão são de
-demonstração; para compartilhar a instância em uma rede, configure credenciais e segredo próprios. Outras pessoas na
-rede podem acessar `http://IP-DA-MAQUINA:8080/swagger-ui.html` se a rede e o firewall permitirem.
+A resposta do login também contém `refreshToken`, `tokenType` e `expiresIn`, que informa a validade do acesso em
+segundos. Em outros clientes HTTP, envie o token no header `Authorization: Bearer <accessToken>`.
 
-### Usar somente o Dockerfile
+Somente ADMIN pode cadastrar outros usuários. GERENTE e CONSULTOR devem ser criados por esse administrador antes de
+fazer login com esses perfis.
 
-Se preferir executar sem Compose:
+## Perfis e permissões
 
-```shell
-docker build -t exemplo-spring-security:local .
-docker run --rm --name security-demo -p 8080:8080 exemplo-spring-security:local
-```
-
-Nesse modo, os logs aparecem no terminal e `Ctrl+C` encerra a aplicação. Para encerrar por outro terminal, use
-`docker stop security-demo`. Você pode passar as variáveis da seção de configuração com `-e NOME=valor` no `docker run`.
-
-## Executar com Java local
-
-Instale o JDK 25 e configure `JAVA_HOME` para esse JDK. Não é necessário instalar Maven nem banco de dados; o Maven
-Wrapper baixa as dependências na primeira execução.
-
-Em PowerShell, na raiz do projeto:
-
-```powershell
-java -version
-.\mvnw.cmd spring-boot:run
-```
-
-Neste computador, se o terminal ainda estiver com Java 21, selecione o JDK 25 para a sessão:
-
-```powershell
-$env:JAVA_HOME = 'C:\Program Files\Java\jdk-25.0.5.0.3'
-$env:Path = "$env:JAVA_HOME\bin;$env:Path"
-.\mvnw.cmd spring-boot:run
-```
-
-Abra o [Swagger local](http://localhost:8080/swagger-ui.html). O [OpenAPI em JSON](http://localhost:8080/v3/api-docs)
-também é público. Para encerrar, pressione `Ctrl+C` no terminal da aplicação.
-
-O H2 inicia junto com a aplicação e recria todos os dados a cada execução. Há dois produtos iniciais e apenas este
-usuário:
-
-| E-mail            | Senha de demonstração | Perfil |
-|-------------------|-----------------------|--------|
-| admin@exemplo.com | Admin@123             | ADMIN  |
-
-Essas credenciais e o segredo padrão são exclusivos desta demonstração local. O console web do H2 fica desabilitado.
-
-## Perfis e herança de permissões
-
-```text
-ADMIN
-  └── GERENTE
-        └── CONSULTOR
-```
-
-Cada usuário possui **um perfil**. A hierarquia do Spring Security concede as permissões dos níveis inferiores durante a
-autorização.
+A hierarquia é **ADMIN > GERENTE > CONSULTOR**. Cada usuário tem um perfil e herda as permissões dos níveis inferiores.
 
 | Operação                             | CONSULTOR | GERENTE | ADMIN |
 |--------------------------------------|:---------:|:-------:|:-----:|
@@ -142,36 +88,78 @@ autorização.
 | Criar, alterar e excluir produtos    |     —     |   Sim   |  Sim  |
 | Cadastrar usuários e atribuir perfil |     —     |    —    |  Sim  |
 
-Os perfis são fixos: `ADMIN`, `GERENTE` e `CONSULTOR`. Somente ADMIN cadastra usuários; não há cadastro público nem CRUD
-de perfis.
+Os três perfis são fixos. Não há cadastro público de usuários nem CRUD de perfis.
 
-## Como a segurança funciona
+## Usar pelo Postman
 
-1. `POST /auth/login` recebe e-mail e senha. O `AuthenticationManager` usa o `UsuarioService` para localizar o usuário e
-   compara a senha com seu hash BCrypt.
-2. O `TokenService` emite um token de acesso e um refresh token, assinados com HMAC256. Cada token contém identificação
-   do usuário, emissor, tipo, emissão, expiração e identificador único.
-3. Nas chamadas protegidas, `FiltroTokenAcesso` valida o token enviado em `Authorization: Bearer <accessToken>` e
-   consulta o usuário no banco. Ele preenche o contexto de autenticação da requisição com o perfil atual.
-4. `@PreAuthorize` verifica a permissão exigida no controller. A hierarquia permite que ADMIN passe em
-   `hasRole('GERENTE')` e `hasRole('CONSULTOR')`.
-5. `POST /auth/refresh` recebe um refresh token válido no corpo e retorna um novo par de tokens. O usuário também é
-   consultado novamente no banco.
+### Importar pelo aplicativo
 
-A API é stateless: não usa sessão HTTP nem autenticação por cookies. Por isso o CSRF está desabilitado. Login e refresh
-retornam `Cache-Control: no-store`. Os DTOs de resposta de usuários nunca incluem senha ou hash.
+Com o aplicativo desktop do Postman aberto, entre no workspace em que deseja testar a API. Os arquivos estão na pasta
+`postman` deste projeto:
 
-O token de acesso expira em **15 minutos** e o refresh em **2 horas** por padrão. Um refresh não serve para acessar
-produtos e um token de acesso não serve para renovar tokens.
+- [Coleção de requisições](postman/spring-security.postman_collection.json)
+- [Ambiente local](postman/local.postman_environment.json)
 
-**Limite intencional:** emitir um novo par não revoga o refresh anterior, que permanece válido até expirar. Não há
-revogação de tokens, logout ou recuperação de senha neste exemplo.
+1. Clique em **Import**. Em versões que exibem **Use resources or import**, abra essa opção e selecione a aba
+   **Import**.
+2. Arraste os dois arquivos JSON para a janela de importação ou use a opção de selecionar arquivos do computador. Se
+   necessário, importe um de cada vez.
+3. Confirme a importação, se solicitado, e aguarde a mensagem de conclusão.
+4. Em **Collections**, confira se apareceu **Spring Security — Produtos e hierarquia**.
+5. Em **Environments**, confira se apareceu **Spring Security — Local**. Selecione esse ambiente no seletor de ambiente
+   do Postman antes de enviar requisições.
+6. Abra o ambiente e confira se `baseUrl` aponta para a API iniciada, por padrão `http://localhost:8080`. Se estiver
+   usando outra porta, ajuste o valor e salve a alteração.
 
-## Endpoints
+A coleção contém as requisições e os testes; o ambiente contém a URL e as credenciais locais. É necessário importar os
+dois arquivos. Veja também
+a [documentação de importação do Postman](https://learning.postman.com/docs/getting-started/importing-and-exporting/importing-data).
+
+### Executar pelo aplicativo
+
+Com a API iniciada e o ambiente local selecionado:
+
+1. Em **Collections**, abra o menu de opções da coleção **Spring Security — Produtos e hierarquia** e selecione **Run
+   collection**. Algumas versões também exibem o botão **Run** na própria coleção.
+2. No **Collection Runner**, escolha execução **Functional / Local**, se essas opções aparecerem. Mantenha todas as
+   requisições selecionadas, na ordem numerada, e uma iteração.
+3. Confirme o ambiente **Spring Security — Local** e inicie a execução pelo botão **Run** ou **Start run**, conforme a
+   versão.
+4. Confira o resumo: as requisições devem concluir sem erros de conexão e as verificações devem passar. Respostas 400,
+   401, 403, 404 e 409 fazem parte dos cenários de teste e não representam falha quando são o resultado esperado.
+
+A execução faz login, cadastra usuários com e-mails únicos, captura os tokens e verifica os resultados. Pode ser
+repetida na mesma instância. Não é necessário copiar tokens manualmente ao executar a coleção inteira.
+
+Consulte
+a [documentação do Collection Runner](https://learning.postman.com/docs/tests-and-scripts/running-collections/intro-to-collection-runs)
+para detalhes da interface.
+
+Para explorar uma chamada individual, abra a requisição e clique em **Send**. As chamadas protegidas dependem do login e
+dos cadastros anteriores: execute primeiro a sequência numerada necessária ou rode a coleção completa uma vez.
+
+Os arquivos não contêm tokens emitidos. Se alterar a porta ou as credenciais iniciais, ajuste `baseUrl`, `adminEmail` e
+`adminPassword` no ambiente.
+
+### Alternativa pelo CLI
+
+Para quem já utiliza o Postman CLI:
+
+```shell
+postman collection run postman/spring-security.postman_collection.json -e postman/local.postman_environment.json --no-report-events
+```
+
+O CLI usa os arquivos locais. Uma mensagem sobre falta de credenciais para publicar os resultados na nuvem não indica
+falha das requisições; confira o resumo das verificações.
+
+## Referência da API
+
+O contrato interativo está no [Swagger](http://localhost:8080/swagger-ui.html) e o documento JSON
+em [OpenAPI](http://localhost:8080/v3/api-docs).
 
 | Método | Rota             | Acesso                        |
 |--------|------------------|-------------------------------|
-| POST   | `/auth/login`    | Público, com credenciais      |
+| POST   | `/auth/login`    | Público, com e-mail e senha   |
 | POST   | `/auth/refresh`  | Refresh token válido no corpo |
 | POST   | `/usuarios`      | ADMIN                         |
 | GET    | `/produtos`      | CONSULTOR e superiores        |
@@ -180,29 +168,25 @@ revogação de tokens, logout ou recuperação de senha neste exemplo.
 | PUT    | `/produtos/{id}` | GERENTE e ADMIN               |
 | DELETE | `/produtos/{id}` | GERENTE e ADMIN               |
 
-Login:
+### Cadastrar usuário
+
+Envie em `POST /usuarios`, autenticado como ADMIN:
 
 ```json
 {
-  "email": "admin@exemplo.com",
-  "senha": "Admin@123"
-}
-```
-
-A resposta contém `accessToken`, `refreshToken`, `tokenType` e `expiresIn` (segundos de validade do acesso).
-
-Cadastro de usuário pelo ADMIN:
-
-```json
-{
-  "nome": "Ana",
-  "email": "ana@exemplo.com",
+  "nome": "Matheus",
+  "email": "matheus@exemplo.com",
   "senha": "Senha@123",
   "perfil": "GERENTE"
 }
 ```
 
-Produto:
+E-mails são únicos e normalizados para minúsculas. O nome aceita até 100 caracteres; o e-mail, até 254. A senha exige de
+8 a 64 caracteres e até 72 bytes em UTF-8. As respostas de usuários não incluem senha nem hash.
+
+### Cadastrar ou alterar produto
+
+Use este formato em `POST /produtos` ou `PUT /produtos/{id}`:
 
 ```json
 {
@@ -212,7 +196,12 @@ Produto:
 }
 ```
 
-Refresh:
+Nome e descrição são obrigatórios e aceitam até 100 e 500 caracteres, respectivamente. O preço deve ser positivo, com
+até dez dígitos inteiros e duas casas decimais.
+
+### Renovar o acesso
+
+Envie em `POST /auth/refresh`:
 
 ```json
 {
@@ -220,88 +209,132 @@ Refresh:
 }
 ```
 
-E-mails são normalizados para minúsculas e são únicos. Senhas exigem de 8 a 64 caracteres e até 72 bytes em UTF-8 por
-causa do BCrypt. Nome e descrição são obrigatórios; o preço deve ser positivo e ter até duas casas decimais.
+A resposta contém um novo par de tokens. Use o novo `accessToken` nas próximas chamadas; no Swagger, substitua-o em
+**Authorize**.
 
-| Código | Significado                                           |
-|--------|-------------------------------------------------------|
-| 400    | Dados inválidos                                       |
-| 401    | Credenciais ou token ausentes, inválidos ou expirados |
-| 403    | Usuário autenticado, com perfil insuficiente          |
-| 404    | Produto inexistente                                   |
-| 409    | E-mail já cadastrado                                  |
+### Respostas de erro
 
-## Roteiro para apresentar pelo Swagger
+| Código | Significado                                                  |
+|--------|--------------------------------------------------------------|
+| 400    | Dados inválidos                                              |
+| 401    | Credenciais ou autenticação ausentes, inválidas ou expiradas |
+| 403    | Usuário autenticado sem permissão para a operação            |
+| 404    | Produto inexistente                                          |
+| 409    | E-mail já cadastrado                                         |
 
-1. Consulte `GET /produtos` sem autenticar: a resposta será **401**.
-2. Faça login como ADMIN e copie o `accessToken`. Clique em **Authorize** e cole apenas o token, sem o prefixo `Bearer`.
-3. Cadastre um GERENTE e um CONSULTOR em `POST /usuarios`. Mostre que a resposta não expõe a senha.
-4. Como ADMIN, consulte e cadastre produtos. Explique a herança: o ADMIN tem apenas seu próprio perfil cadastrado.
-5. Faça login como CONSULTOR, substitua o token no **Authorize** e consulte produtos: **200**. Tente cadastrar produto
-   ou usuário: **403**.
-6. Faça login como GERENTE, substitua o token e execute o CRUD de produtos. Tente cadastrar usuário: **403**.
-7. Envie um refresh token em `POST /auth/refresh`. Substitua o token no **Authorize** pelo novo `accessToken` e consulte
-   produtos novamente.
-8. Mostre a diferença entre **401** (não autenticado) e **403** (autenticado sem permissão).
+## Configuração
 
-## Coleção Postman
+O Docker Compose lê as variáveis do arquivo `.env` na raiz do projeto. Todas são opcionais e já possuem valores para
+execução local. Por exemplo, para trocar somente a porta publicada:
 
-Importe os dois arquivos e selecione o ambiente **Spring Security — Local**:
-
-- [Coleção](postman/spring-security.postman_collection.json)
-- [Ambiente local](postman/local.postman_environment.json)
-
-Execute a coleção inteira em ordem pelo Collection Runner. Ela cria e-mails únicos por execução, captura os tokens
-automaticamente e verifica respostas de sucesso e de erro. Pode ser repetida na mesma instância. Os JSONs distribuídos
-não contêm tokens emitidos.
-
-Com o Postman CLI instalado e a aplicação já iniciada:
-
-```powershell
-postman collection run postman/spring-security.postman_collection.json -e postman/local.postman_environment.json --no-report-events
+```dotenv
+API_PORT=8081
 ```
 
-A execução usa arquivos locais; não requer publicar a coleção. O CLI pode informar que não publicou resultados por falta
-de login, mesmo quando todas as verificações locais passam. Caso altere as credenciais iniciais ou a porta, ajuste o
-ambiente Postman.
+Depois, execute `docker compose up -d` e acesse o [Swagger na porta 8081](http://localhost:8081/swagger-ui.html). Ajuste
+também o `baseUrl` do Postman para `http://localhost:8081`.
 
-## Testes e build
+| Variável              | Padrão                          | Uso                                                         |
+|-----------------------|---------------------------------|-------------------------------------------------------------|
+| `API_PORT`            | `8080`                          | Porta publicada pelo Compose na máquina                     |
+| `PORT`                | `8080`                          | Porta da aplicação; o Compose fixa 8080 dentro do container |
+| `DEMO_ADMIN_EMAIL`    | `admin@exemplo.com`             | E-mail do administrador inicial                             |
+| `DEMO_ADMIN_PASSWORD` | `Admin@123`                     | Senha do administrador inicial                              |
+| `JWT_SECRET`          | Segredo de demonstração no YAML | Assinatura dos tokens; mínimo de 32 caracteres              |
+| `JWT_ACCESS_TTL`      | `15m`                           | Validade do token de acesso                                 |
+| `JWT_REFRESH_TTL`     | `2h`                            | Validade do refresh token                                   |
+
+Após alterar o `.env`, execute `docker compose up -d` para aplicar a configuração. Na execução direta com Java, defina
+essas variáveis no ambiente do processo; o arquivo `.env` é lido pelo Compose, não pela aplicação Java.
+
+As credenciais e o segredo padrão destinam-se à demonstração local. Para disponibilizar uma instância na rede, configure
+valores próprios. O acesso será por `http://IP-DA-MAQUINA:PORTA/swagger-ui.html`, conforme a porta publicada e as regras
+da rede e do firewall.
+
+## Limites do exemplo
+
+As senhas são armazenadas com BCrypt. A API usa tokens JWT assinados, sem sessão HTTP nem autenticação por cookies. O
+usuário e seu perfil são consultados no banco a cada requisição autenticada e na renovação.
+
+Por padrão, o acesso vale por 15 minutos e o refresh por 2 horas. O refresh não autoriza chamadas aos recursos; o token
+de acesso não pode ser usado para renovar tokens. A renovação não invalida o refresh anterior, que permanece válido até
+expirar.
+
+Não há revogação de tokens, endpoint de logout ou recuperação de senha. O banco H2 é temporário e seu console web fica
+desabilitado.
+
+## Problemas comuns
+
+| Situação                     | Como resolver                                                                                 |
+|------------------------------|-----------------------------------------------------------------------------------------------|
+| Docker não conecta ao engine | Inicie o Docker e aguarde sua inicialização; no Windows, confirme o modo de containers Linux. |
+| Porta 8080 ocupada           | Encerre a outra instância ou configure `API_PORT=8081` no `.env`.                             |
+| Swagger ainda não abre       | Confira `docker compose logs -f api` e aguarde a mensagem de inicialização.                   |
+| A API retorna 401            | Faça login novamente e confira se está enviando o `accessToken`.                              |
+| A API retorna 403            | Confira se o perfil do usuário permite a operação.                                            |
+| Postman não encontra a API   | Selecione o ambiente local e confira seu `baseUrl`.                                           |
+| Os dados desapareceram       | O H2 é em memória; reiniciar a aplicação restaura os dados iniciais.                          |
+
+## Desenvolvimento local
+
+### Executar com JDK 25
+
+Instale o JDK 25, configure `JAVA_HOME` e inclua seu diretório `bin` no `PATH`. O Maven Wrapper dispensa a instalação
+separada do Maven e baixa as dependências na primeira execução.
+
+No Windows, usando PowerShell:
+
+```powershell
+java -version
+.\mvnw.cmd spring-boot:run
+```
+
+No Linux ou macOS:
+
+```shell
+java -version
+sh mvnw spring-boot:run
+```
+
+Confira se `java -version` indica a versão 25. A aplicação usa as mesmas URLs e credenciais descritas acima. `Ctrl+C`
+encerra o processo.
+
+### Testes e build
+
+No Windows:
 
 ```powershell
 .\mvnw.cmd verify
 ```
 
-Os testes exercitam a cadeia real de filtros via MockMvc, login, cadastro, hash BCrypt, renovação, validações e
-permissões de cada perfil. Os testes de JWT usam um relógio controlado para conferir expiração sem aguardar quinze
-minutos. O build também gera um JAR executável:
+No Linux ou macOS:
 
-```powershell
+```shell
+sh mvnw verify
+```
+
+Os testes cobrem autenticação, cadastro, validações, refresh, hierarquia e controle de acesso. A expiração dos tokens é
+testada com relógio controlado, sem esperas reais.
+
+O build gera um JAR executável:
+
+```shell
 java -jar target/spring-security-api-1.0.0-SNAPSHOT.jar
 ```
 
-No Windows, encerre a execução desse JAR antes de gerar outro build, pois o arquivo fica aberto pelo Java. Para
-desenvolver enquanto a API está iniciada, prefira `spring-boot:run`.
+No Windows, encerre a execução desse JAR antes de gerar outro build, pois o Java mantém o arquivo aberto. Durante o
+desenvolvimento, prefira `spring-boot:run`.
 
-## Configuração
+### Docker sem Compose
 
-| Variável              | Padrão local                                                       |
-|-----------------------|--------------------------------------------------------------------|
-| `API_PORT`            | `8080` — somente no Compose, porta publicada na máquina            |
-| `PORT`                | `8080`                                                             |
-| `JWT_SECRET`          | Segredo de demonstração declarado no YAML, mínimo de 32 caracteres |
-| `JWT_ACCESS_TTL`      | `15m`                                                              |
-| `JWT_REFRESH_TTL`     | `2h`                                                               |
-| `DEMO_ADMIN_EMAIL`    | `admin@exemplo.com`                                                |
-| `DEMO_ADMIN_PASSWORD` | `Admin@123`                                                        |
+```shell
+docker build -t exemplo-spring-security:local .
+docker run --rm --name security-demo -p 8080:8080 exemplo-spring-security:local
+```
 
-## Onde explicar o código
+Os logs aparecem no terminal e `Ctrl+C` encerra a aplicação. Em outro terminal, use `docker stop security-demo`. Para
+configurar variáveis, passe `-e NOME=valor` no `docker run`.
 
-Todos os pacotes ficam em `src/main/java/br/com/exemplo/securityapi`:
+## Material de apresentação
 
-- `security/SecurityConfig.java`: rotas públicas, modo stateless, filtro e hierarquia aplicada ao `@PreAuthorize`.
-- `security/FiltroTokenAcesso.java`: autenticação de cada chamada protegida.
-- `autenticacao/TokenService.java`: emissão, finalidade e validação dos tokens.
-- `autenticacao/AutenticacaoController.java`: login e renovação.
-- `usuario/UsuarioService.java`: `UserDetailsService`, cadastro e BCrypt.
-- `produto/ProdutoController.java`: autorização declarativa em uma API concreta.
-- `erro/TratadorErros.java`: respostas de erro em formato Problem Detail.
+O [guia do apresentador](GUIA-APRESENTACAO.md) reúne o roteiro da demonstração e as referências ao código.
