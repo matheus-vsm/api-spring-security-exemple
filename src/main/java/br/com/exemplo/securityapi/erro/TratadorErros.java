@@ -50,6 +50,8 @@ public class TratadorErros {
         return ProblemDetail.forStatusAndDetail(HttpStatus.CONFLICT, "Os dados conflitam com um registro existente.");
     }
 
-    public record CampoInvalido(String campo, String mensagem) {
+    public record CampoInvalido(
+            String campo,
+            String mensagem) {
     }
 }

@@ -10,5 +10,6 @@ public record UsuarioRequest(
         @NotBlank @Size(max = 100) String nome,
         @NotBlank @Email @Size(max = 254) String email,
         @NotBlank @Size(min = 8, max = 64) String senha,
-        @NotNull Perfil perfil) {
+        @NotNull Perfil perfil
+) {
 }

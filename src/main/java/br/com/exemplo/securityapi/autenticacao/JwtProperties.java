@@ -14,7 +14,8 @@ public record JwtProperties(
         @NotBlank @Size(min = 32) String secret,
         @NotBlank String issuer,
         @NotNull Duration accessTtl,
-        @NotNull Duration refreshTtl) {
+        @NotNull Duration refreshTtl
+) {
     public JwtProperties {
         if (accessTtl != null && (accessTtl.isNegative() || accessTtl.isZero())
                 || refreshTtl != null && (refreshTtl.isNegative() || refreshTtl.isZero())) {

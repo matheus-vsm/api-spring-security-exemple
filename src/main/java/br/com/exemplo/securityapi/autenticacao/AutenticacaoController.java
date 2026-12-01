@@ -30,15 +30,6 @@ public class AutenticacaoController {
         this.tokens = tokens;
     }
 
-    public record LoginRequest(
-            @NotBlank @Email @Size(max = 254) String email,
-            @NotBlank @Size(max = 64) String senha) {
-    }
-
-    public record RefreshRequest(
-            @NotBlank @Size(max = 4096) String refreshToken) {
-    }
-
     @PostMapping("/login")
     @Operation(summary = "Fazer login e obter tokens de acesso e renovação")
     public ResponseEntity<TokenResponse> login(@RequestBody @Valid LoginRequest dados) {
@@ -55,6 +46,17 @@ public class AutenticacaoController {
     }
 
     private ResponseEntity<TokenResponse> resposta(TokenResponse resposta) {
+        // Envia Cache-Control: no-store no header para instruir clientes e proxies a não armazenar
+        // em cache esta resposta, pois ela contém tokens. Não altera a validade dos tokens.
         return ResponseEntity.ok().cacheControl(CacheControl.noStore()).body(resposta);
+    }
+
+    public record LoginRequest(
+            @NotBlank @Email @Size(max = 254) String email,
+            @NotBlank @Size(max = 64) String senha) {
+    }
+
+    public record RefreshRequest(
+            @NotBlank @Size(max = 4096) String refreshToken) {
     }
 }
